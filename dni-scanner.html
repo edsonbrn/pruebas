@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Escáner DNI Peruano</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            text-align: center;
+        }
+        #reader {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        #resultado {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #4CAF50;
+            border-radius: 10px;
+            background-color: #f9f9f9;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Escáner DNI Peruano</h1>
+    <div id="reader"></div>
+    <div id="resultado" style="display:none;">
+        <h3>✅ DNI Escaneado:</h3>
+        <p><strong>DNI:</strong> <span id="dni">-</span></p>
+        <p><strong>Nombres:</strong> <span id="nombres">-</span></p>
+        <p><strong>Apellidos:</strong> <span id="apellidos">-</span></p>
+    </div>
+    <button onclick="reiniciarEscaneo()">🔄 Escanear otro DNI</button>
+
+    <script>
+        let html5QrcodeScanner;
+        let escaneoActivo = false;
+
+        function iniciarEscanner() {
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader",
+                { 
+                    fps: 10, 
+                    qrbox: { width: 250, height: 150 },
+                    supportedScanTypes: [
+                        Html5QrcodeScanType.SCAN_TYPE_QR_CODE
+                    ]
+                },
+                false
+            );
+
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            escaneoActivo = true;
+        }
+
+        function onScanSuccess(datos) {
+            if (!escaneoActivo) return;
+            
+            console.log("Datos crudos:", datos);
+            
+            try {
+                // Detener el escáner temporalmente
+                html5QrcodeScanner.clear();
+                escaneoActivo = false;
+
+                // Procesar datos del DNI peruano
+                const datosArray = datos.split('|');
+                
+                if (datosArray.length >= 5) {
+                    const dni = datosArray[0] || 'No encontrado';
+                    const apellidoPaterno = datosArray[1] || '';
+                    const nombres = datosArray[2] || '';
+                    const apellidoMaterno = datosArray[3] || '';
+                    
+                    // Mostrar resultados
+                    document.getElementById('dni').textContent = dni;
+                    document.getElementById('nombres').textContent = nombres;
+                    document.getElementById('apellidos').textContent = 
+                        `${apellidoPaterno} ${apellidoMaterno}`;
+                    
+                    document.getElementById('resultado').style.display = 'block';
+                    
+                    // Hacer vibrar el celular (si está soportado)
+                } else {
+                    alert('❌ Formato de DNI no reconocido. Intenta nuevamente.');
+                    reiniciarEscaneo();
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                alert('Error al procesar el DNI');
+                reiniciarEscaneo();
+            }
+        }
+
+        function onScanFailure(error) {
+            // No mostrar errores en consola para no molestar al usuario
+        }
+
+        function reiniciarEscaneo() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear();
+            }
+            document.getElementById('resultado').style.display = 'none';
+            // Esperar un momento antes de reiniciar
+            setTimeout(() => {
+                iniciarEscanner();
+            }, 500);
+        }
+
+        // Iniciar cuando la página cargue
+        document.addEventListener('DOMContentLoaded', function() {
+            iniciarEscanner();
+        });
+    </script>
+</body>
+</html>
